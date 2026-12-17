@@ -2,18 +2,15 @@ import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import RoundTank from "../components/RoundTank";
 import BarChartPanel from "../components/BarChartPanel";
+import { TANKS, emptyTank, applyTankUpdate } from "../tanks";
 
 /* 🔧 CHANGE PORT IF NEEDED */
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL;
 
 
 export default function WaterDashboard() {
-  const [values, setValues] = useState({
-    pv: 0,
-    sv: 0,
-    output: 0,
-    status: "disconnected",
-  });
+  const [status, setStatus] = useState("disconnected");
+  const [tanks, setTanks] = useState({});
 
   useEffect(() => {
     const socket = io(SOCKET_URL, {
@@ -26,25 +23,21 @@ export default function WaterDashboard() {
     /* ---------- CONNECT ---------- */
     socket.on("connect", () => {
       console.log("✅ FY600 Connected:", socket.id);
-      setValues(v => ({ ...v, status: "connected" }));
+      setStatus("connected");
     });
 
     /* ---------- REALTIME DATA ---------- */
     socket.on("water_tank_update", (data) => {
       console.log("📡 Tank Update:", data);
 
-      setValues({
-        pv: Number(data.level) || 0,
-        sv: Number(data.setpoint) || 0,
-        output: Number(data.output) || 0,
-        status: "connected",
-      });
+      setTanks(prev => applyTankUpdate(prev, data));
+      setStatus("connected");
     });
 
     /* ---------- DISCONNECT ---------- */
     socket.on("disconnect", () => {
       console.log("❌ FY600 Disconnected");
-      setValues(v => ({ ...v, status: "disconnected" }));
+      setStatus("disconnected");
     });
 
     /* ---------- ERROR ---------- */
@@ -75,7 +68,7 @@ export default function WaterDashboard() {
 
           <div
             className={`w-3 h-3 rounded-full ${
-              values.status === "connected"
+              status === "connected"
                 ? "bg-green-500"
                 : "bg-red-500"
             }`}
@@ -87,38 +80,48 @@ export default function WaterDashboard() {
 
           <span
             className={`font-bold ${
-              values.status === "connected"
+              status === "connected"
                 ? "text-green-600"
                 : "text-red-600"
             }`}
           >
-            {values.status.toUpperCase()}
+            {status.toUpperCase()}
           </span>
         </div>
 
       </div>
 
-      {/* MAIN */}
-      <div className="flex flex-col lg:flex-row gap-6 w-full items-stretch">
+      {/* ONE ROW PER TANK */}
+      <div className="flex flex-col gap-8 w-full">
+        {TANKS.map(t => {
+          const v = tanks[t.device] || emptyTank;
+          return (
+            <div key={t.device} className="flex flex-col lg:flex-row gap-6 w-full items-stretch">
 
-        {/* TANK VIEW */}
-        <div className="flex justify-center bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 lg:w-2/5">
-          <RoundTank
-            levelCm={values.pv}
-            label="Main Tank"
-            maxHeightCm={250}
-          />
-        </div>
+              {/* TANK VIEW */}
+              <div className="flex flex-col items-center bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 lg:w-2/5">
+                <RoundTank
+                  levelCm={v.pv}
+                  label={t.label}
+                  maxHeightCm={t.maxHeightCm}
+                />
+                <div className={`mt-4 text-sm font-semibold ${v.status === "ONLINE" ? "text-green-600" : "text-red-600"}`}>
+                  {v.status}
+                </div>
+              </div>
 
-        {/* CHART PANEL */}
-        <div className="flex flex-col lg:w-3/5">
-          <BarChartPanel
-            pv={values.pv}
-            sv={values.sv}
-            output={values.output}
-          />
-        </div>
+              {/* CHART PANEL */}
+              <div className="flex flex-col lg:w-3/5">
+                <BarChartPanel
+                  pv={v.pv}
+                  sv={v.sv}
+                  output={v.output}
+                />
+              </div>
 
+            </div>
+          );
+        })}
       </div>
     </div>
   );

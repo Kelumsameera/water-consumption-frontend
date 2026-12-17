@@ -14,6 +14,7 @@ import {
 
 import RoundTank from "../components/RoundTank";
 import PressureGauge from "../components/PressureGauge";
+import { TANKS, emptyTank, applyTankUpdate } from "../tanks";
 
 const SOCKET_URL =
   import.meta.env.VITE_SOCKET_URL || "http://localhost:3000";
@@ -25,11 +26,7 @@ export default function ProfessionalDashboard() {
     assembly_clean_room: 0,
   });
 
-  const [tank, setTank] = useState({
-    pv: 0,
-    sv: 0,
-    output: 0,
-  });
+  const [tanks, setTanks] = useState({});
 
   const [history, setHistory] = useState([]);
 
@@ -81,11 +78,7 @@ export default function ProfessionalDashboard() {
 
     /* TANK */
     socket.on("water_tank_update", (data) => {
-      setTank({
-        pv: Number(data.level) || 0,
-        sv: Number(data.setpoint) || 0,
-        output: Number(data.output) || 0,
-      });
+      setTanks(prev => applyTankUpdate(prev, data));
     });
 
     /* CLEANUP */
@@ -112,11 +105,14 @@ export default function ProfessionalDashboard() {
           value={pressure.assembly_clean_room}
           unit="Pa"
         />
-        <StatCard
-          title="Tank Level"
-          value={tank.pv}
-          unit="cm"
-        />
+        {TANKS.map(t => (
+          <StatCard
+            key={t.device}
+            title={`${t.label} Level`}
+            value={(tanks[t.device] || emptyTank).pv}
+            unit="cm"
+          />
+        ))}
       </div>
 
       {/* GAUGES */}
@@ -131,11 +127,14 @@ export default function ProfessionalDashboard() {
           label="Assembly"
         />
         <div className="flex flex-col lg:flex-row flex-wrap gap-8 justify-between">
-        <RoundTank
-          pv={tank.pv}
-          sv={tank.sv}
-          output={tank.output}
-        />
+        {TANKS.map(t => (
+          <RoundTank
+            key={t.device}
+            levelCm={(tanks[t.device] || emptyTank).pv}
+            label={t.label}
+            maxHeightCm={t.maxHeightCm}
+          />
+        ))}
       </div>
 
       </div>

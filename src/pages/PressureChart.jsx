@@ -90,7 +90,7 @@ export default function PressureChartAdvanced() {
   /* ================= SOCKET ================= */
   useEffect(()=>{
 
-    const socket = io("http://10.10.1.200:3000",{
+    const socket = io(import.meta.env.VITE_SOCKET_URL || "http://localhost:3000",{
       transports:["websocket"]
     });
 

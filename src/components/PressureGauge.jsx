@@ -8,6 +8,7 @@ export default function PressureGauge({
   max = 50,
   unit = "Pa",
   size = 345,
+  displaySize,
   showDigital = true,
 
   zones = [
@@ -68,7 +69,7 @@ export default function PressureGauge({
   };
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <svg width={displaySize || size} height={displaySize || size} viewBox={`0 0 ${size} ${size}`}>
       <defs>
         <linearGradient id="metal" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#222" />

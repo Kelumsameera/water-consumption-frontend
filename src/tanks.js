@@ -1,8 +1,8 @@
 // The FY600 tanks the backend reports (device id -> how it is shown).
 // The backend sends one "water_tank_update" event per tank, with a "device" field.
 export const TANKS = [
-  { device: "main_tank", label: "Main Tank", maxHeightCm: 250 },
-  { device: "pump_house_tank", label: "Pump Room Tank", maxHeightCm: 250 },
+  { device: "main_tank", label: "Main Tank", maxHeightCm: 250, color: "#2563eb" },
+  { device: "pump_house_tank", label: "Pump Room Tank", maxHeightCm: 250, color: "#0891b2" },
 ];
 
 export const emptyTank = { pv: 0, sv: 0, output: 0, status: "OFFLINE" };

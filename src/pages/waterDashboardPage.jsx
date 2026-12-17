@@ -1,128 +1,96 @@
-import { useEffect, useState } from "react";
-import { io } from "socket.io-client";
+import { useState } from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { LuCalendar, LuDroplets, LuTrendingDown, LuWaves } from "react-icons/lu";
+
 import RoundTank from "../components/RoundTank";
-import BarChartPanel from "../components/BarChartPanel";
-import { TANKS, emptyTank, applyTankUpdate } from "../tanks";
+import TrendChart from "../components/TrendChart";
+import { Card, PageHeader, Segmented, StatCard, StatusBadge } from "../components/ui";
+import { TANKS, emptyTank } from "../config/devices";
+import { useLive } from "../live/liveContext";
+import { usePolling } from "../hooks";
+import { fmtNum } from "../utils/stats";
 
-/* 🔧 CHANGE PORT IF NEEDED */
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL;
+const RANGES = [
+  { value: 60, label: "1h" },
+  { value: 360, label: "6h" },
+  { value: 1440, label: "24h" },
+];
 
+const USAGE_VIEWS = [
+  { value: "recent", label: "By hour" },
+  { value: "daily", label: "By day" },
+];
 
-export default function WaterDashboard() {
-  const [status, setStatus] = useState("disconnected");
-  const [tanks, setTanks] = useState({});
-
-  useEffect(() => {
-    const socket = io(SOCKET_URL, {
-      transports: ["websocket"],
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 2000,
-    });
-
-    /* ---------- CONNECT ---------- */
-    socket.on("connect", () => {
-      console.log("✅ FY600 Connected:", socket.id);
-      setStatus("connected");
-    });
-
-    /* ---------- REALTIME DATA ---------- */
-    socket.on("water_tank_update", (data) => {
-      console.log("📡 Tank Update:", data);
-
-      setTanks(prev => applyTankUpdate(prev, data));
-      setStatus("connected");
-    });
-
-    /* ---------- DISCONNECT ---------- */
-    socket.on("disconnect", () => {
-      console.log("❌ FY600 Disconnected");
-      setStatus("disconnected");
-    });
-
-    /* ---------- ERROR ---------- */
-    socket.on("connect_error", (err) => {
-      console.log("⚠️ Connection error:", err.message);
-    });
-
-    return () => socket.disconnect();
-  }, []);
+function TankSection({ tank }) {
+  const { tanks } = useLive();
+  const v = tanks[tank.device] || emptyTank;
+  const [view, setView] = useState("recent");
+  const [range, setRange] = useState(360);
+  const usage = usePolling(
+    `/water-tank/consumption?device=${tank.device}&max_height=${tank.maxHeightCm}`,
+    60000
+  ).data;
+  const trend = usePolling(`/water-tank/trend?minutes=${range}`).data;
+  const percent = Math.round(Math.min(100, (v.pv / tank.maxHeightCm) * 100));
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-linear-to-br from-slate-50 via-blue-50 to-slate-100 p-6 lg:p-12">
-
-      {/* HEADER */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8">
-
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-1">
-            💧 Water Tank Level
-          </h1>
-          <p className="text-slate-600 text-lg">
-            Real-time monitoring system
-          </p>
-        </div>
-
-        {/* STATUS BADGE */}
-        <div className="flex items-center gap-3 mt-4 lg:mt-0 px-6 py-3 rounded-full bg-white shadow-lg border border-slate-200">
-
-          <div
-            className={`w-3 h-3 rounded-full ${
-              status === "connected"
-                ? "bg-green-500"
-                : "bg-red-500"
-            }`}
-          />
-
-          <span className="font-semibold text-slate-700">
-            Status:
-          </span>
-
-          <span
-            className={`font-bold ${
-              status === "connected"
-                ? "text-green-600"
-                : "text-red-600"
-            }`}
-          >
-            {status.toUpperCase()}
-          </span>
-        </div>
-
-      </div>
-
-      {/* ONE ROW PER TANK */}
-      <div className="flex flex-col gap-8 w-full">
-        {TANKS.map(t => {
-          const v = tanks[t.device] || emptyTank;
-          return (
-            <div key={t.device} className="flex flex-col lg:flex-row gap-6 w-full items-stretch">
-
-              {/* TANK VIEW */}
-              <div className="flex flex-col items-center bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 lg:w-2/5">
-                <RoundTank
-                  levelCm={v.pv}
-                  label={t.label}
-                  maxHeightCm={t.maxHeightCm}
-                />
-                <div className={`mt-4 text-sm font-semibold ${v.status === "ONLINE" ? "text-green-600" : "text-red-600"}`}>
-                  {v.status}
-                </div>
-              </div>
-
-              {/* CHART PANEL */}
-              <div className="flex flex-col lg:w-3/5">
-                <BarChartPanel
-                  pv={v.pv}
-                  sv={v.sv}
-                  output={v.output}
-                />
-              </div>
-
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+      {/* TANK */}
+      <Card
+        title={tank.label}
+        subtitle={`Height ${tank.maxHeightCm} cm`}
+        actions={<StatusBadge status={v.status} />}
+        className="xl:col-span-4"
+        bodyClassName="flex flex-col items-center justify-center"
+      >
+        <RoundTank levelCm={v.pv} label="" maxHeightCm={tank.maxHeightCm} />
+        <div className="grid grid-cols-3 gap-2 w-full mt-4 text-center">
+          {[["Level", `${percent}%`], ["Set value", fmtNum(v.sv)], ["Output", `${fmtNum(v.output, 0)}%`]].map(([l, val]) => (
+            <div key={l} className="rounded-lg bg-slate-50 py-2">
+              <div className="text-[11px] text-slate-500">{l}</div>
+              <div className="font-bold text-slate-900">{val}</div>
             </div>
-          );
-        })}
+          ))}
+        </div>
+      </Card>
+
+      {/* USAGE + TREND */}
+      <div className="xl:col-span-8 flex flex-col gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <StatCard icon={LuTrendingDown} tone="cyan" label="Used today" value={fmtNum(usage?.todayUsedCm)} unit="cm" hint="Total level drop since midnight" />
+          <StatCard icon={LuCalendar} tone="blue" label="Last 7 days" value={fmtNum(usage?.last7DaysUsedCm)} unit="cm" />
+          <StatCard icon={LuWaves} tone="violet" label="Average per day" value={fmtNum(usage?.avgDailyUsedCm)} unit="cm" hint={usage ? `${usage.daysWithData} day(s) with data` : undefined} />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Card title="Water usage" subtitle="Level drop (cm)" actions={<Segmented options={USAGE_VIEWS} value={view} onChange={setView} />} className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={usage?.[view] || []} margin={{ top: 4, right: 4, bottom: 0, left: -18 }}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.3} vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip formatter={x => [`${fmtNum(x)} cm`, "Used"]} />
+                <Bar dataKey="cm" fill={tank.color} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </Card>
+
+          <Card title="Level trend" subtitle="cm" actions={<Segmented options={RANGES} value={range} onChange={setRange} />} className="h-72">
+            <TrendChart rows={(trend || []).filter(r => r.device === tank.device)} series={[tank]} unit="cm" yDomain={[0, tank.maxHeightCm]} legend={false} />
+          </Card>
+        </div>
       </div>
+    </div>
+  );
+}
+
+export default function WaterDashboard() {
+  return (
+    <div className="p-4 lg:p-6 space-y-6 max-w-400 mx-auto">
+      <PageHeader subtitle="Usage is the total drop in tank level (refills are not counted). Updated every minute."
+        actions={<span className="inline-flex items-center gap-1.5 text-sm text-slate-500"><LuDroplets className="text-cyan-600" /> {TANKS.length} tanks</span>}
+      />
+      {TANKS.map(t => <TankSection key={t.device} tank={t} />)}
     </div>
   );
 }

@@ -7,7 +7,7 @@ const fmtTime = t =>
 
 // rows: [{ device, value, time: "YYYY-MM-DD HH:MM:SS" }]
 // series: [{ device, label, color }]
-export default function TrendChart({ rows, series, unit, yDomain = ["auto", "auto"] }) {
+export default function TrendChart({ rows, series, unit, yDomain = ["auto", "auto"], legend = true }) {
   const byDevice = Object.fromEntries(series.map(s => [s.device, []]));
   for (const r of rows || []) {
     if (!byDevice[r.device] || r.value == null || !r.time) continue;
@@ -35,8 +35,9 @@ export default function TrendChart({ rows, series, unit, yDomain = ["auto", "aut
         <Tooltip
           labelFormatter={t => new Date(t).toLocaleString()}
           formatter={v => `${v} ${unit || ""}`}
+          contentStyle={{ borderRadius: 8, fontSize: 12 }}
         />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
+        {legend && <Legend wrapperStyle={{ fontSize: 12 }} />}
         {series.map(s => (
           <Line
             key={s.device}

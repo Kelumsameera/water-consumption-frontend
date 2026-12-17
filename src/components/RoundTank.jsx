@@ -8,20 +8,22 @@ export default function RoundTank({
   const TANK_HEIGHT_PX = 432;
   const waterHeightPx = (safeLevel / maxHeightCm) * TANK_HEIGHT_PX;
   const percent = (safeLevel / maxHeightCm) * 100;
-  const fillHeightPx = Math.min(waterHeightPx-15 );
+  const fillHeightPx = Math.max(0, waterHeightPx - 15);
 
   return (
-    <div className="flex flex-col items-center w-95">
+    <div className="flex flex-col items-center">
 
       {/* ===== HEADER ===== */}
-      <div className="mb-3 text-xl font-semibold text-slate-800">
-        {label}
-      </div>
+      {label && (
+        <div className="mb-3 text-xl font-semibold text-slate-800">
+          {label}
+        </div>
+      )}
 
       {/* ===== READOUT ===== */}
       <div className="mb-5 flex items-center gap-4">
         <div className="text-3xl font-bold text-slate-900">
-          {safeLevel} cm
+          {(Number(levelCm) || 0).toFixed(1)} cm
         </div>
         <div className="text-2xl font-semibold text-green-600">
           {Math.round(percent)}%

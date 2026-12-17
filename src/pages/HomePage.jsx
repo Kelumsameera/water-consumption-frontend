@@ -1,42 +1,73 @@
 import { Link } from "react-router-dom";
+import { LuArrowRight } from "react-icons/lu";
+
+import { NAV } from "../config/nav";
+import { PRESSURES, TANKS, emptyTank } from "../config/devices";
+import { useLive } from "../live/liveContext";
 
 export default function HomePage() {
+  const { connected, pressure, tanks } = useLive();
+  const sections = NAV.flatMap(s => s.items).filter(i => i.to !== "/");
+
   return (
-    <div className="flex flex-col w-full min-h-screen">
-      {/* ================= HERO SECTION ================= */}
-      <div className="relative w-full h-screen">
-        {/* Logo - TOP CENTER */}
-        <img
-          src="https://flexicare.com/wp-content/uploads/Flexicare-Emblem-White.svg"
-          alt="Logo"
-          className="w-32 h-32 absolute top-6 left-1/2 -translate-x-1/2 z-10"
-        />
+    <div className="min-h-screen flex flex-col bg-slate-950 text-white">
+      {/* HERO */}
+      <div className="relative flex-1 flex flex-col">
+        <img src="/bg1.png" alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
+        <div className="absolute inset-0 bg-linear-to-b from-slate-950/40 via-slate-950/70 to-slate-950" />
 
-        {/* Background Image */}
-        <img src="/bg1.png" alt="Hero" className="object-cover w-full h-full" />
+        <div className="relative flex-1 flex flex-col items-center justify-center text-center px-4 py-16">
+          <img
+            src="https://flexicare.com/wp-content/uploads/Flexicare-Emblem-White.svg"
+            alt="Flexicare"
+            className="w-24 h-24 mb-6"
+            onError={e => { e.currentTarget.src = "/logo.svg"; }}
+          />
+          <h1 className="text-4xl md:text-6xl font-bold tracking-tight">Flexicare Lanka</h1>
+          <p className="mt-3 text-lg md:text-xl text-slate-300">Environmental Monitoring System</p>
 
-        {/* Dark Overlay */}
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center text-center px-4">
-          <h1 className="text-4xl md:text-6xl font-semibold text-white mb-4">
-            flexicare Lanka 
-          </h1>
-          <p className="text-lg md:text-2xl text-white mb-6">
-            Environmental Monitoring System
-          </p>
+          <span className={`mt-5 inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm ${connected ? "bg-green-500/15 text-green-300" : "bg-red-500/15 text-red-300"}`}>
+            <span className={`w-2 h-2 rounded-full ${connected ? "bg-green-400 animate-pulse" : "bg-red-400"}`} />
+            {connected ? "Live data connected" : "Connecting to live data…"}
+          </span>
 
-          <Link to="/dashboard">
-            <button className="rounded-full bg-white text-black font-bold py-3 px-6 hover:bg-gray-200 transition">
-              Get Started
-            </button>
+          {/* LIVE SNAPSHOT */}
+          <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-3xl">
+            {PRESSURES.map(p => (
+              <div key={p.device} className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 backdrop-blur">
+                <div className="text-xs text-slate-400">{p.short} pressure</div>
+                <div className="text-2xl font-bold tabular-nums">{(pressure[p.device] ?? 0).toFixed(1)} <span className="text-sm text-slate-400">Pa</span></div>
+              </div>
+            ))}
+            {TANKS.map(t => (
+              <div key={t.device} className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 backdrop-blur">
+                <div className="text-xs text-slate-400">{t.label}</div>
+                <div className="text-2xl font-bold tabular-nums">{(tanks[t.device] || emptyTank).pv.toFixed(1)} <span className="text-sm text-slate-400">cm</span></div>
+              </div>
+            ))}
+          </div>
+
+          <Link
+            to="/dashboard"
+            className="mt-8 inline-flex items-center gap-2 rounded-full bg-blue-600 hover:bg-blue-500 px-7 py-3 font-semibold shadow-lg shadow-blue-900/40 transition"
+          >
+            Open dashboard <LuArrowRight />
           </Link>
-          
+
+          {/* SECTIONS */}
+          <div className="mt-12 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 w-full max-w-5xl">
+            {sections.map(s => (
+              <Link key={s.to} to={s.to} className="flex flex-col items-center gap-2 rounded-xl px-3 py-4 bg-white/5 hover:bg-white/10 border border-white/10 transition">
+                <s.icon className="text-2xl text-blue-300" />
+                <span className="text-xs font-medium text-slate-200">{s.label}</span>
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* ================= FOOTER ================= */}
-      <footer className="bg-gray-800 text-white text-center py-6">
-        © {new Date().getFullYear()} Flexicare-Lanka — Environmental Monitoring
-        System
+      <footer className="relative text-center text-xs text-slate-500 py-5 border-t border-white/5">
+        © {new Date().getFullYear()} Flexicare Lanka — Environmental Monitoring System
       </footer>
     </div>
   );

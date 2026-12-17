@@ -1,107 +1,76 @@
-import { useEffect, useState } from "react";
-import { io } from "socket.io-client";
+import { useState } from "react";
+import { LuTrendingDown, LuTrendingUp, LuWaves } from "react-icons/lu";
+
 import PressureGauge from "../components/PressureGauge";
+import TrendChart from "../components/TrendChart";
+import { Card, PageHeader, Segmented } from "../components/ui";
+import { ALERTS, PRESSURES } from "../config/devices";
+import { useLive } from "../live/liveContext";
+import { usePolling } from "../hooks";
+import { fmtNum, statsByDevice } from "../utils/stats";
+
+const RANGES = [
+  { value: 60, label: "1h" },
+  { value: 360, label: "6h" },
+  { value: 1440, label: "24h" },
+];
+
+// Same zones as the gauge face.
+function zoneOf(v) {
+  if (v < ALERTS.pressureMinPa || v > ALERTS.pressureMaxPa) return { text: "Out of range", cls: "bg-red-50 text-red-700" };
+  if (v >= 15 && v <= 25) return { text: "Optimal", cls: "bg-green-50 text-green-700" };
+  return { text: "Watch", cls: "bg-amber-50 text-amber-700" };
+}
 
 export default function PressurGuageHomePage() {
-
-  const [values, setValues] = useState({
-    production_clean_room: 0,
-    assembly_clean_room: 0,
-  });
-
-  useEffect(() => {
-
-    const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:3000";
-
-    const socket = io(SOCKET_URL, {
-      transports: ["websocket"],
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 2000,
-      timeout: 5000,
-    });
-
-    /* CONNECT */
-    socket.on("connect", () => {
-      console.log("✅ Socket connected:", socket.id);
-    });
-
-    /* ERROR */
-    socket.on("connect_error", (err) => {
-      console.log("❌ Socket error:", err.message);
-    });
-
-    /* DATA */
-    socket.on("modbus_update", (data) => {
-
-      if (!data?.device) return;
-
-      setValues(prev => ({
-        ...prev,
-        [data.device]: Number(data.value) || 0,
-      }));
-    });
-
-    /* DISCONNECT */
-    socket.on("disconnect", (reason) => {
-      console.log("⚠️ Socket disconnected:", reason);
-    });
-
-    /* CLEANUP */
-    return () => {
-      socket.off("connect");
-      socket.off("connect_error");
-      socket.off("modbus_update");
-      socket.off("disconnect");
-      socket.disconnect();
-    };
-
-  }, []);
+  const { pressure } = useLive();
+  const [range, setRange] = useState(60);
+  const trend = usePolling(`/pressure/trend?minutes=${range}`).data || [];
+  const stats = statsByDevice(trend);
+  const rangeLabel = RANGES.find(r => r.value === range).label;
 
   return (
-    <div className="min-h-screen bg-gray-100 px-6 py-10">
+    <div className="p-4 lg:p-6 max-w-7xl mx-auto">
+      <PageHeader subtitle="Differential pressure in pascal (Pa). Gauge zones: red under 5 or over 35, green 15–25."
+        actions={<Segmented options={RANGES} value={range} onChange={setRange} />}
+      />
 
-      <h1 className="text-center text-gray-700 text-2xl font-bold mb-8">
-        Pressure Monitoring Dashboard
-      </h1>
-
-      <div className="flex flex-col lg:flex-row gap-16 justify-center place-items-center">
-
-        {/* PRODUCTION */}
-        <div className="w-md lg:w-full max-w-md bg-gray-300 rounded-3xl p-6 shadow-2xl">
-          <div
-            className="bg-white rounded-full p-6 flex justify-center"
-            style={{
-              boxShadow:
-                "inset 6px 6px 12px rgba(0,0,0,0.25), inset -6px -6px 12px rgba(255,255,255,0.9)",
-            }}
-          >
-            <PressureGauge value={values.production_clean_room} />
-          </div>
-
-          <div className="mt-6 text-center text-xl font-semibold">
-            Production Clean Room
-          </div>
-        </div>
-
-        {/* ASSEMBLY */}
-        <div className="w-md lg:w-full max-w-md bg-gray-300 rounded-3xl p-6 shadow-2xl">
-          <div
-            className="bg-white rounded-full p-6 flex justify-center"
-            style={{
-              boxShadow:
-                "inset 6px 6px 12px rgba(0,0,0,0.25), inset -6px -6px 12px rgba(255,255,255,0.9)",
-            }}
-          >
-            <PressureGauge value={values.assembly_clean_room} />
-          </div>
-
-          <div className="mt-6 text-center text-xl font-semibold">
-            Assembly Clean Room
-          </div>
-        </div>
-
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+        {PRESSURES.map(p => {
+          const v = pressure[p.device] ?? 0;
+          const s = stats[p.device];
+          const zone = zoneOf(v);
+          return (
+            <Card
+              key={p.device}
+              title={p.label}
+              subtitle="Live"
+              actions={<span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${zone.cls}`}>{zone.text}</span>}
+              bodyClassName="flex flex-col items-center"
+            >
+              <div className="w-64 h-64 sm:w-72 sm:h-72">
+                <PressureGauge value={v} displaySize="100%" />
+              </div>
+              <div className="grid grid-cols-3 gap-2 w-full mt-2">
+                {[
+                  ["Min", s?.min, LuTrendingDown],
+                  ["Average", s?.avg, LuWaves],
+                  ["Max", s?.max, LuTrendingUp],
+                ].map(([l, val, Icon]) => (
+                  <div key={l} className="rounded-lg bg-slate-50 py-2 text-center">
+                    <div className="text-[11px] text-slate-500 inline-flex items-center gap-1">{Icon && <Icon />} {l} ({rangeLabel})</div>
+                    <div className="font-bold text-slate-900">{fmtNum(val, 2)} <span className="text-xs font-medium text-slate-500">Pa</span></div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          );
+        })}
       </div>
+
+      <Card title={`Pressure trend, last ${rangeLabel}`} className="h-80">
+        <TrendChart rows={trend} series={PRESSURES} unit="Pa" />
+      </Card>
     </div>
   );
 }

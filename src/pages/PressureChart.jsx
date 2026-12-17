@@ -2,225 +2,144 @@ import { useEffect, useRef, useState } from "react";
 import { Chart } from "chart.js/auto";
 import zoomPlugin from "chartjs-plugin-zoom";
 import "chartjs-adapter-moment";
-import { io } from "socket.io-client";
+import { LuImage, LuPause, LuPlay, LuZoomOut } from "react-icons/lu";
+
+import { Button, Card, PageHeader, Segmented } from "../components/ui";
+import { PRESSURES } from "../config/devices";
+import { socket } from "../live/socket";
+import { useLive } from "../live/liveContext";
 
 Chart.register(zoomPlugin);
 
-const COLORS = ["#2563eb","#16a34a","#dc2626","#ca8a04","#0891b2"];
+const WINDOWS = [
+  { value: 1, label: "1 min" },
+  { value: 2, label: "2 min" },
+  { value: 5, label: "5 min" },
+  { value: 10, label: "10 min" },
+];
+const MAX_POINTS = 1200;
 
-const MAX_POINTS = 300;          // memory cap
-const WINDOW_MS = 2 * 60 * 1000; // 2-minute sliding window
-
-export default function PressureChartAdvanced() {
-
+export default function PressureChart() {
+  const { pressure } = useLive();
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
+  const pausedRef = useRef(false);
+  const windowRef = useRef(2);
 
-  const datasetsRef = useRef({});
-  const colorIndexRef = useRef(0);
+  const [paused, setPaused] = useState(false);
+  const [windowMin, setWindowMin] = useState(2);
 
-  const [legend,setLegend] = useState([]);
-  const [paused,setPaused] = useState(false);
-  const [autoScale,setAutoScale] = useState(true);
-
-  /* ================= INIT CHART ================= */
-  useEffect(()=>{
-
+  /* CHART */
+  useEffect(() => {
     const ctx = canvasRef.current.getContext("2d");
-
-    chartRef.current = new Chart(ctx,{
-      type:"line",
-      data:{datasets:[]},
-      options:{
-        responsive:true,
-        maintainAspectRatio:false,
-        animation:false,
-
-        parsing:false,
-
-        interaction:{
-          intersect:false,
-          mode:"nearest"
+    chartRef.current = new Chart(ctx, {
+      type: "line",
+      data: {
+        datasets: PRESSURES.map(p => {
+          const g = ctx.createLinearGradient(0, 0, 0, 420);
+          g.addColorStop(0, p.color + "40");
+          g.addColorStop(1, p.color + "00");
+          return {
+            label: p.label,
+            device: p.device,
+            data: [],
+            borderColor: p.color,
+            backgroundColor: g,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 0,
+            borderWidth: 2,
+          };
+        }),
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        parsing: false,
+        interaction: { intersect: false, mode: "index" },
+        scales: {
+          x: { type: "time", time: { tooltipFormat: "HH:mm:ss", displayFormats: { millisecond: "HH:mm:ss", second: "HH:mm:ss", minute: "HH:mm" } }, grid: { color: "#f1f5f9" }, ticks: { maxTicksLimit: 10, maxRotation: 0 } },
+          y: { grid: { color: "#f1f5f9" }, title: { display: true, text: "Pressure (Pa)" } },
         },
-
-        scales:{
-          x:{
-            type:"time",
-            grid:{color:"#eee"},
-            title:{display:true,text:"Time"}
+        plugins: {
+          legend: { position: "top", labels: { usePointStyle: true, boxWidth: 8 } },
+          tooltip: { backgroundColor: "#0f172a", padding: 10 },
+          zoom: {
+            pan: { enabled: true, mode: "x" },
+            zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: "x" },
           },
-          y:{
-            grid:{color:"#eee"},
-            title:{display:true,text:"Pressure (Pa)"}
-          }
         },
-
-        plugins:{
-          legend:{display:false},
-
-          tooltip:{
-            backgroundColor:"#111",
-            padding:12
-          },
-
-          /* 🔥 ZOOM + PAN */
-          zoom:{
-            pan:{enabled:true,mode:"x"},
-            zoom:{
-              wheel:{enabled:true},
-              pinch:{enabled:true},
-              mode:"x"
-            }
-          },
-
-          /* 🔥 DECIMATION */
-          decimation:{
-            enabled:true,
-            algorithm:"lttb",
-            samples:100
-          }
-        }
-      }
+      },
     });
+    return () => chartRef.current?.destroy();
+  }, []);
 
-    return ()=>chartRef.current?.destroy();
-
-  },[]);
-
-  /* ================= SOCKET ================= */
-  useEffect(()=>{
-
-    const socket = io(import.meta.env.VITE_SOCKET_URL || "http://localhost:3000",{
-      transports:["websocket"]
-    });
-
-    socket.on("modbus_update",(data)=>{
-
-      if(paused) return;
-
+  /* LIVE DATA (shared socket) */
+  useEffect(() => {
+    const onData = data => {
       const chart = chartRef.current;
-      if(!chart) return;
-
-      /* CREATE DATASET */
-      if(!datasetsRef.current[data.device]){
-
-        const color = COLORS[colorIndexRef.current++ % COLORS.length];
-
-        const gradient = canvasRef.current
-          .getContext("2d")
-          .createLinearGradient(0,0,0,400);
-
-        gradient.addColorStop(0,color+"55");
-        gradient.addColorStop(1,color+"00");
-
-        const ds = {
-          label:data.device,
-          data:[],
-          borderColor:color,
-          backgroundColor:gradient,
-          tension:0.35,
-          fill:true,
-          pointRadius:0,
-          borderWidth:2
-        };
-
-        datasetsRef.current[data.device]=ds;
-        chart.data.datasets.push(ds);
-
-        setLegend(p=>[...p,{name:data.device,color}]);
-      }
-
-      const dataset = datasetsRef.current[data.device];
-
+      if (!chart || pausedRef.current || !data?.device) return;
+      const ds = chart.data.datasets.find(d => d.device === data.device);
+      if (!ds) return;
       const now = Date.now();
-
-      dataset.data.push({
-        x: now,
-        y: data.value
-      });
-
-      /* SLIDING WINDOW */
-      dataset.data = dataset.data.filter(
-        p => now - p.x <= WINDOW_MS
-      );
-
-      /* MEMORY CAP */
-      if(dataset.data.length > MAX_POINTS){
-        dataset.data.shift();
-      }
-
-      /* AUTO SCALE */
-      if(autoScale){
-        chart.options.scales.y.min = undefined;
-        chart.options.scales.y.max = undefined;
-      }
-
+      ds.data.push({ x: now, y: Number(data.value) || 0 });
+      const cutoff = now - windowRef.current * 60e3;
+      while (ds.data.length && (ds.data[0].x < cutoff || ds.data.length > MAX_POINTS)) ds.data.shift();
       chart.update("none");
-    });
+    };
+    socket.on("modbus_update", onData);
+    return () => socket.off("modbus_update", onData);
+  }, []);
 
-    return ()=>socket.disconnect();
+  const togglePause = () => {
+    pausedRef.current = !pausedRef.current;
+    setPaused(pausedRef.current);
+  };
 
-  },[paused,autoScale]);
+  const changeWindow = m => {
+    windowRef.current = m;
+    setWindowMin(m);
+  };
 
-  /* ================= ACTIONS ================= */
-
-  const exportPNG = ()=>{
-    const url = chartRef.current.toBase64Image();
+  const exportPNG = () => {
     const a = document.createElement("a");
-    a.href=url;
-    a.download="pressure-chart.png";
+    a.href = chartRef.current.toBase64Image();
+    a.download = "pressure-live.png";
     a.click();
   };
 
-  /* ================= UI ================= */
+  return (
+    <div className="p-4 lg:p-6 max-w-7xl mx-auto">
+      <PageHeader subtitle="Streams every reading as it arrives. Scroll to zoom, drag to pan."
+        actions={
+          <>
+            <Segmented options={WINDOWS} value={windowMin} onChange={changeWindow} />
+            <Button icon={paused ? LuPlay : LuPause} onClick={togglePause} variant={paused ? "primary" : "secondary"}>
+              {paused ? "Resume" : "Pause"}
+            </Button>
+            <Button icon={LuZoomOut} onClick={() => chartRef.current?.resetZoom()}>Reset zoom</Button>
+            <Button icon={LuImage} onClick={exportPNG}>PNG</Button>
+          </>
+        }
+      />
 
-  return(
-  <div className="w-full px-4 py-6">
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        {PRESSURES.map(p => (
+          <div key={p.device} className="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3">
+            <span className="w-3 h-3 rounded-full" style={{ background: p.color }} />
+            <div className="min-w-0">
+              <div className="text-xs text-slate-500 truncate">{p.label}</div>
+              <div className="text-xl font-bold tabular-nums">{(pressure[p.device] ?? 0).toFixed(2)} <span className="text-sm font-medium text-slate-500">Pa</span></div>
+            </div>
+            {paused && <span className="ml-auto text-[11px] font-semibold text-amber-600">PAUSED</span>}
+          </div>
+        ))}
+      </div>
 
-    <h1 className="text-2xl font-bold text-center mb-4">
-      📈 Industrial Pressure Monitor
-    </h1>
-
-    {/* LEGEND */}
-    <div className="flex flex-wrap justify-center gap-4 mb-3 bg-white shadow p-3 rounded">
-      {legend.map(l=>(
-        <div key={l.name} className="flex items-center gap-2">
-          <span className="w-4 h-4 rounded-full" style={{background:l.color}}/>
-          <span className="font-semibold">{l.name}</span>
-        </div>
-      ))}
+      <Card className="h-[60vh] min-h-80">
+        <canvas ref={canvasRef} />
+      </Card>
     </div>
-
-    {/* CONTROLS */}
-    <div className="flex flex-wrap justify-center gap-3 mb-4">
-
-      <button onClick={()=>setPaused(p=>!p)}
-        className="px-4 py-2 bg-yellow-500 text-white rounded">
-        {paused ? "Resume" : "Pause"}
-      </button>
-
-      <button onClick={()=>chartRef.current.resetZoom()}
-        className="px-4 py-2 bg-blue-600 text-white rounded">
-        Reset Zoom
-      </button>
-
-      <button onClick={exportPNG}
-        className="px-4 py-2 bg-green-600 text-white rounded">
-        Export PNG
-      </button>
-
-      <button onClick={()=>setAutoScale(a=>!a)}
-        className="px-4 py-2 bg-purple-600 text-white rounded">
-        AutoScale: {autoScale ? "ON":"OFF"}
-      </button>
-
-    </div>
-
-    {/* CHART */}
-    <div className="bg-white shadow rounded p-3 h-105">
-      <canvas ref={canvasRef}/>
-    </div>
-
-  </div>
   );
 }

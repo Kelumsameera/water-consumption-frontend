@@ -1,31 +1,33 @@
-import Navbar from "./components/Navbar";
+import { Navigate, Route, Routes } from "react-router-dom";
 
+import AppLayout from "./components/layout/AppLayout";
+import LiveProvider from "./live/LiveProvider";
+
+import HomePage from "./pages/HomePage";
 import ProfessionalDashboard from "./pages/professionalDashboardPage";
-import PressurGuageHomePage from "./pages/pressurGuageHomePage";
 import WaterDashboard from "./pages/waterDashboardPage";
-import PressureDatabase from "./pages/PressureDatabase";
+import PressurGuageHomePage from "./pages/pressurGuageHomePage";
 import PressureChart from "./pages/PressureChart";
 import HistoryChart from "./pages/HistoryChart";
-import HomePage from "./pages/HomePage";
+import PressureDatabase from "./pages/PressureDatabase";
 import WaterTankDatabase from "./pages/WaterTankDatabase";
-
-import { Route, Routes } from "react-router-dom";
 
 export default function App() {
   return (
-    <>
-      <Navbar />
-
+    <LiveProvider>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/dashboard" element={<ProfessionalDashboard />} />
-        <Route path="/water" element={<WaterDashboard />} />
-        <Route path="/pressure" element={<PressurGuageHomePage />} />
-        <Route path="/database" element={<PressureDatabase />} />
-        <Route path="/chart" element={<PressureChart />} />
-        <Route path="/history" element={<HistoryChart />} />
-        <Route path="/waterdb" element={<WaterTankDatabase />} />
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<ProfessionalDashboard />} />
+          <Route path="/water" element={<WaterDashboard />} />
+          <Route path="/pressure" element={<PressurGuageHomePage />} />
+          <Route path="/chart" element={<PressureChart />} />
+          <Route path="/history" element={<HistoryChart />} />
+          <Route path="/database" element={<PressureDatabase />} />
+          <Route path="/waterdb" element={<WaterTankDatabase />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-    </>
+    </LiveProvider>
   );
 }

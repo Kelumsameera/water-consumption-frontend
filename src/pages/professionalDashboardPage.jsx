@@ -73,21 +73,21 @@ export default function ProfessionalDashboard() {
         </Card>
       </div>
 
-      {/* TRENDS */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:flex-1 lg:min-h-0">
-        <Card
-          title="Tank level trend"
-          className="h-72 lg:h-auto lg:min-h-56"
-          actions={<Segmented options={RANGES} value={range} onChange={setRange} />}
-        >
-          <TrendChart rows={tankTrend} series={TANKS} unit="cm" yDomain={[0, max => Math.max(250, Math.ceil(max))]} />
-        </Card>
+      {/* TRENDS: same columns as the live row, so each chart sits under its own readings */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:flex-1 lg:min-h-0">
         <Card
           title="Pressure trend"
-          className="h-72 lg:h-auto lg:min-h-56"
+          className="h-72 lg:h-auto lg:min-h-56 lg:col-span-7"
           actions={<Segmented options={RANGES} value={range} onChange={setRange} />}
         >
           <TrendChart rows={pressureTrend} series={pressureSeries} unit="Pa" />
+        </Card>
+        <Card
+          title="Tank level trend"
+          className="h-72 lg:h-auto lg:min-h-56 lg:col-span-5"
+          actions={<Segmented options={RANGES} value={range} onChange={setRange} />}
+        >
+          <TrendChart rows={tankTrend} series={TANKS} unit="cm" yDomain={[0, max => Math.max(250, Math.ceil(max))]} />
         </Card>
       </div>
     </div>

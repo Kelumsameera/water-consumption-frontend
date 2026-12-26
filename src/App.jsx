@@ -9,6 +9,7 @@ import WaterDashboard from "./pages/waterDashboardPage";
 import PressurGuageHomePage from "./pages/pressurGuageHomePage";
 import PressureChart from "./pages/PressureChart";
 import WaterChart from "./pages/WaterChart";
+import ChillerPage from "./pages/ChillerPage";
 import AlertsPage from "./pages/AlertsPage";
 import ReportsPage from "./pages/ReportsPage";
 import HistoryChart from "./pages/HistoryChart";
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/dashboard" element={<ProfessionalDashboard />} />
           <Route path="/water" element={<WaterDashboard />} />
           <Route path="/pressure" element={<PressurGuageHomePage />} />
+          <Route path="/chiller" element={<ChillerPage />} />
           <Route path="/chart" element={<PressureChart />} />
           <Route path="/waterchart" element={<WaterChart />} />
           <Route path="/history" element={<HistoryChart />} />

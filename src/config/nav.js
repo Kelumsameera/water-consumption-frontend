@@ -1,5 +1,5 @@
 import {
-  LuLayoutDashboard, LuDroplets, LuGauge, LuActivity, LuChartLine, LuDatabase, LuTable2, LuHouse, LuWaves, LuBellRing, LuFileText,
+  LuLayoutDashboard, LuDroplets, LuGauge, LuActivity, LuChartLine, LuDatabase, LuTable2, LuHouse, LuWaves, LuBellRing, LuFileText, LuSnowflake,
 } from "react-icons/lu";
 
 export const NAV = [
@@ -29,6 +29,10 @@ export const NAV = [
   {
     section: "",
     items: [{ to: "/", label: "Home", icon: LuHouse }],
+  },
+  {
+    section: "Demo",
+    items: [{ to: "/chiller", label: "Chill Water (Demo)", icon: LuSnowflake, subtitle: "Machine Chiller and raw water pump, sample values" }],
   },
 ];
 

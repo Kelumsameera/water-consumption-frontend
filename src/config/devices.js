@@ -19,6 +19,14 @@ export const toLiters = (tank, cm) =>
 
 export const fmtLiters = liters => `${Math.round(liters).toLocaleString("en-US")} L`;
 
+// Water lines of the chiller page.
+export const FLOW_COLORS = {
+  chilledIn: "#0ea5e9",
+  chilledOut: "#1d4ed8",
+  rawIn: "#0d9488",
+  rawOut: "#ea580c",
+};
+
 // Alert thresholds shown in the top bar.
 export const ALERTS = {
   tankLowPercent: 20,      // tank level below this % of its height

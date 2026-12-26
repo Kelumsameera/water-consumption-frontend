@@ -55,7 +55,7 @@ export default function HomePage() {
           </Link>
 
           {/* SECTIONS */}
-          <div className="mt-12 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2 w-full max-w-6xl">
+          <div className="mt-12 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2 w-full max-w-6xl">
             {sections.map(s => (
               <Link key={s.to} to={s.to} className="flex flex-col items-center gap-2 rounded-xl px-3 py-4 bg-white/5 hover:bg-white/10 border border-white/10 transition">
                 <s.icon className="text-2xl text-blue-300" />

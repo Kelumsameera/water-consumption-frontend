@@ -76,7 +76,7 @@ export default function RoundTank({
         {/* ===== SCALE ===== */}
         <div className="ml-6 flex flex-col gap-6.25 mt-3 h-110 text-xs text-slate-600">
           {[...Array(11)].map((_, i) => {
-            const cm = maxHeightCm - i * 25;
+            const cm = Number((maxHeightCm * (1 - i / 10)).toFixed(1));
 
             return (
               <div key={i-1} className="flex items-center gap-1">

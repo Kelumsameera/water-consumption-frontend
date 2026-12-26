@@ -2,7 +2,7 @@
 // To add a tank or a pressure sensor, add one line here.
 
 export const TANKS = [
-  { device: "main_tank", label: "Main Tank", maxHeightCm: 250, color: "#2563eb" },
+  { device: "main_tank", label: "Main Tank", maxHeightCm: 165, color: "#2563eb" },
   { device: "pump_house_tank", label: "Pump Room Tank", maxHeightCm: 250, color: "#0891b2" },
 ];
 

@@ -17,7 +17,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }) {
           <img src="/logo.svg" alt="" className="w-8 h-8 shrink-0" />
           <div className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
             <div className="text-white font-bold leading-tight truncate">Flexicare Lanka</div>
-            <div className="text-[11px] text-slate-400 truncate">Environmental Monitoring</div>
+            <div className="text-[0.6875rem] text-slate-400 truncate">Environmental Monitoring</div>
           </div>
           <button className="ml-auto lg:hidden text-xl text-slate-400 hover:text-white" onClick={onClose} aria-label="Close menu">
             <LuX />
@@ -29,7 +29,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }) {
           {NAV.map((group, gi) => (
             <div key={gi}>
               {group.section && (
-                <div className={`px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 ${collapsed ? "lg:hidden" : ""}`}>
+                <div className={`px-3 mb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-slate-500 ${collapsed ? "lg:hidden" : ""}`}>
                   {group.section}
                 </div>
               )}

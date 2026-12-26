@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from "react";
 
 // 5-0 red 5-10 orange 10-20 yellow 10-20 green 20-35 orange 35-50 red
 
+// value null: no live reading, so no needle and "--" on a greyed-out gauge.
 export default function PressureGauge({
   value = 0,
   min = 0,
@@ -21,7 +22,8 @@ export default function PressureGauge({
   ],
 }) {
   /* ---------- SAFE VALUE ---------- */
-  const safeValue = Math.min(Math.max(value, min), max);
+  const hasValue = value != null;
+  const safeValue = Math.min(Math.max(value ?? min, min), max);
   const range = max - min || 1;
 
   /* ---------- GEOMETRY ---------- */
@@ -69,7 +71,7 @@ export default function PressureGauge({
   };
 
   return (
-    <svg width={displaySize || size} height={displaySize || size} viewBox={`0 0 ${size} ${size}`}>
+    <svg width={displaySize || size} height={displaySize || size} viewBox={`0 0 ${size} ${size}`} className={hasValue ? "" : "grayscale opacity-60"}>
       <defs>
         <linearGradient id="metal" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#222" />
@@ -155,7 +157,7 @@ export default function PressureGauge({
       </text>
 
       {/* ---------- NEEDLE ---------- */}
-      <g transform={`rotate(${needleAngle} ${cx} ${cy})`}>
+      {hasValue && <g transform={`rotate(${needleAngle} ${cx} ${cy})`}>
         <polygon
           points={`${cx},${cy}
             ${cx - 8},${cy + 10}
@@ -163,7 +165,7 @@ export default function PressureGauge({
             ${cx},${cy - tickOuterRadius}`}
           fill="url(#needleGrad)"
         />
-      </g>
+      </g>}
 
       {/* ---------- CENTER ---------- */}
       <circle cx={cx} cy={cy} r={12} fill="url(#metal)" />
@@ -174,7 +176,7 @@ export default function PressureGauge({
         <>
           <rect x={cx - 45} y={cy + 55} width={90} height={36} rx={6} fill="#f8f6f4" stroke="#000" />
           <text x={cx} y={cy + 80} fontSize="20" fontWeight="bold" textAnchor="middle">
-            {safeValue.toFixed(2)}
+            {hasValue ? safeValue.toFixed(2) : "--"}
           </text>
         </>
       )}

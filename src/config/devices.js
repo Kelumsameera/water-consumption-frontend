@@ -1,15 +1,23 @@
 // Devices the backend reports, and how the UI shows them.
 // To add a tank or a pressure sensor, add one line here.
 
+// capacityLiters is the volume at maxHeightCm; leave it out and usage is shown in cm.
+// Keep sizes the same as TANKS in the backend's app/config.py (used for reports and phone alerts).
 export const TANKS = [
-  { device: "main_tank", label: "Main Tank", maxHeightCm: 165, color: "#2563eb" },
-  { device: "pump_house_tank", label: "Pump Room Tank", maxHeightCm: 250, color: "#0891b2" },
+  { device: "main_tank", label: "Main Tank", maxHeightCm: 165, capacityLiters: 20000, color: "#2563eb" },
+  { device: "pump_house_tank", label: "Pump Room Tank", maxHeightCm: 255, color: "#0891b2" },
 ];
 
 export const PRESSURES = [
   { device: "production_clean_room", label: "Production Clean Room", short: "Production", color: "#7c3aed" },
   { device: "assembly_clean_room", label: "Assembly Clean Room", short: "Assembly", color: "#16a34a" },
 ];
+
+// Height in cm -> liters (straight-sided tank), or null when the tank volume is not known.
+export const toLiters = (tank, cm) =>
+  tank.capacityLiters && cm != null ? (cm * tank.capacityLiters) / tank.maxHeightCm : null;
+
+export const fmtLiters = liters => `${Math.round(liters).toLocaleString("en-US")} L`;
 
 // Alert thresholds shown in the top bar.
 export const ALERTS = {

@@ -11,19 +11,26 @@ export function PageHeader({ subtitle, actions }) {
   );
 }
 
-export function Card({ title, subtitle, actions, className = "", bodyClassName = "", children }) {
+// fill: the content takes the space the card has without affecting its size (for charts).
+export function Card({ title, subtitle, actions, className = "", bodyClassName = "", fill = false, children }) {
   return (
     <section className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col ${className}`}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-3 px-4 pt-3 pb-2 shrink-0">
+        <header className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 pt-3 pb-2 shrink-0">
           <div className="min-w-0">
             {title && <h3 className="text-sm font-semibold text-slate-800 truncate">{title}</h3>}
             {subtitle && <p className="text-xs text-slate-500 truncate">{subtitle}</p>}
           </div>
-          {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
         </header>
       )}
-      <div className={`px-4 pb-4 ${title || actions ? "" : "pt-4"} flex-1 min-h-0 ${bodyClassName}`}>{children}</div>
+      {fill ? (
+        <div className={`relative flex-1 min-h-0 ${bodyClassName}`}>
+          <div className={`absolute inset-x-4 bottom-4 ${title || actions ? "top-0" : "top-4"}`}>{children}</div>
+        </div>
+      ) : (
+        <div className={`px-4 pb-4 ${title || actions ? "" : "pt-4"} flex-1 min-h-0 ${bodyClassName}`}>{children}</div>
+      )}
     </section>
   );
 }
@@ -51,7 +58,7 @@ export function StatCard({ icon: Icon, label, value, unit, hint, tone = "blue" }
         <div className="text-xl font-bold text-slate-900 leading-tight">
           {value} {unit && <span className="text-sm font-medium text-slate-500">{unit}</span>}
         </div>
-        {hint && <div className="text-[11px] text-slate-400 truncate">{hint}</div>}
+        {hint && <div className="text-[0.6875rem] text-slate-400 truncate">{hint}</div>}
       </div>
     </div>
   );
@@ -98,9 +105,10 @@ export function Segmented({ options, value, onChange, size = "sm" }) {
 
 export function StatusBadge({ status }) {
   const ok = status === "ONLINE";
+  const waiting = status === "WAITING";
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${ok ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${ok ? "bg-green-500" : "bg-red-500"}`} />
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${ok ? "bg-green-50 text-green-700" : waiting ? "bg-slate-100 text-slate-600" : "bg-red-50 text-red-700"}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${ok ? "bg-green-500" : waiting ? "bg-slate-400" : "bg-red-500"}`} />
       {status || "OFFLINE"}
     </span>
   );

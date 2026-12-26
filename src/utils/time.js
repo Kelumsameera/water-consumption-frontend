@@ -18,6 +18,14 @@ export const fmtDateTime = d =>
 export const fmtClock = d =>
   d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
+export function fmtDuration(seconds) {
+  const m = Math.round(seconds / 60);
+  if (m < 1) return `${Math.max(0, Math.round(seconds))} s`;
+  if (m < 60) return `${m} min`;
+  if (m < 1440) return `${Math.floor(m / 60)} h ${m % 60} min`;
+  return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`;
+}
+
 // Quick ranges for the date filters.
 export const RANGE_PRESETS = [
   { key: "1h", label: "Last hour", from: now => new Date(now - 3600e3) },

@@ -2,15 +2,15 @@ import { Link } from "react-router-dom";
 import { LuArrowRight } from "react-icons/lu";
 
 import { NAV } from "../config/nav";
-import { PRESSURES, TANKS, emptyTank } from "../config/devices";
+import { PRESSURES, TANKS } from "../config/devices";
 import { useLive } from "../live/liveContext";
 
 export default function HomePage() {
-  const { connected, pressure, tanks } = useLive();
+  const { connected, pressure, pressureStatus, tanks } = useLive();
   const sections = NAV.flatMap(s => s.items).filter(i => i.to !== "/");
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-white">
+    <div className="min-h-dvh flex flex-col bg-slate-950 text-white">
       {/* HERO */}
       <div className="relative flex-1 flex flex-col">
         <img src="/bg1.png" alt="" className="absolute inset-0 w-full h-full object-cover opacity-30" />
@@ -35,14 +35,14 @@ export default function HomePage() {
           <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-3xl">
             {PRESSURES.map(p => (
               <div key={p.device} className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 backdrop-blur">
-                <div className="text-xs text-slate-400">{p.short} pressure</div>
-                <div className="text-2xl font-bold tabular-nums">{(pressure[p.device] ?? 0).toFixed(1)} <span className="text-sm text-slate-400">Pa</span></div>
+                <div className="text-xs text-slate-400">{p.short} pressure{pressureStatus[p.device] === "OFFLINE" && <span className="ml-1.5 font-semibold text-red-400">OFFLINE</span>}</div>
+                <div className="text-2xl font-bold tabular-nums">{pressure[p.device]?.toFixed(1) ?? "--"} <span className="text-sm text-slate-400">Pa</span></div>
               </div>
             ))}
             {TANKS.map(t => (
               <div key={t.device} className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 backdrop-blur">
-                <div className="text-xs text-slate-400">{t.label}</div>
-                <div className="text-2xl font-bold tabular-nums">{(tanks[t.device] || emptyTank).pv.toFixed(1)} <span className="text-sm text-slate-400">cm</span></div>
+                <div className="text-xs text-slate-400">{t.label}{tanks[t.device] && tanks[t.device].status !== "ONLINE" && <span className="ml-1.5 font-semibold text-red-400">OFFLINE</span>}</div>
+                <div className="text-2xl font-bold tabular-nums">{tanks[t.device]?.status === "ONLINE" ? tanks[t.device].pv.toFixed(1) : "--"} <span className="text-sm text-slate-400">cm</span></div>
               </div>
             ))}
           </div>
@@ -55,7 +55,7 @@ export default function HomePage() {
           </Link>
 
           {/* SECTIONS */}
-          <div className="mt-12 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 w-full max-w-5xl">
+          <div className="mt-12 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2 w-full max-w-6xl">
             {sections.map(s => (
               <Link key={s.to} to={s.to} className="flex flex-col items-center gap-2 rounded-xl px-3 py-4 bg-white/5 hover:bg-white/10 border border-white/10 transition">
                 <s.icon className="text-2xl text-blue-300" />

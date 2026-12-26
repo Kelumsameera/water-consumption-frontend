@@ -6,8 +6,9 @@ import { LuChartLine, LuDownload, LuImage, LuZoomOut } from "react-icons/lu";
 
 import DateRangeFilter from "../components/DateRangeFilter";
 import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../components/ui";
-import { HISTORY_MAX_ROWS, getJson } from "../config/api";
+import { getJson } from "../config/api";
 import { PRESSURES, TANKS } from "../config/devices";
+import { useUiScale } from "../hooks";
 import { fmtDateTime, parseTime, presetRange, toApiTime } from "../utils/time";
 import { fmtNum, statsByDevice } from "../utils/stats";
 import { exportCsv } from "../utils/exporters";
@@ -15,11 +16,12 @@ import { exportCsv } from "../utils/exporters";
 Chart.register(zoomPlugin);
 
 const SOURCES = {
-  pressure: { label: "Pressure", endpoint: "/pressure/database/filter", unit: "Pa", devices: PRESSURES, digits: 2 },
-  water: { label: "Tank level", endpoint: "/water-tank/database/filter", unit: "cm", devices: TANKS, digits: 1 },
+  pressure: { label: "Pressure", endpoint: "/chart/pressure", unit: "Pa", devices: PRESSURES, digits: 2 },
+  water: { label: "Tank level", endpoint: "/chart/water", unit: "cm", devices: TANKS, digits: 1 },
 };
 
 export default function HistoryChart() {
+  const scale = useUiScale();
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
 
@@ -29,7 +31,6 @@ export default function HistoryChart() {
   const [hidden, setHidden] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [truncated, setTruncated] = useState([]);
 
   const src = SOURCES[source];
 
@@ -39,18 +40,15 @@ export default function HistoryChart() {
     setError(null);
     try {
       const q = `start=${encodeURIComponent(toApiTime(r.start))}&end=${encodeURIComponent(toApiTime(r.end))}`;
-      // One request per device, so each device gets the full row limit.
+      // The server averages long ranges down to about 2000 points per device.
       const results = await Promise.all(
         s.devices.map(d => getJson(`${s.endpoint}?${q}&device=${d.device}`).then(rows => [d.device, rows]))
       );
       const next = {};
-      const cut = [];
       for (const [dev, rows] of results) {
-        next[dev] = (rows || []).map(x => ({ x: parseTime(x.time).getTime(), y: Number(x.value) || 0 }));
-        if ((rows || []).length >= HISTORY_MAX_ROWS) cut.push(dev);
+        next[dev] = (rows || []).map(x => ({ x: parseTime(x.time).getTime(), y: Number(x.value) || 0, low: x.low, high: x.high, n: x.n }));
       }
       setSeries(next);
-      setTruncated(cut);
     } catch (e) {
       setError(`Could not load history (${e.message}).`);
       setSeries({});
@@ -71,9 +69,11 @@ export default function HistoryChart() {
 
   const total = Object.values(series).reduce((n, s) => n + s.length, 0);
   const stats = useMemo(
-    () => statsByDevice(Object.entries(series).flatMap(([device, pts]) => pts.map(p => ({ device, value: p.y })))),
+    () => statsByDevice(Object.entries(series).flatMap(([device, pts]) => pts.map(p => ({ device, value: p.y, low: p.low, high: p.high, n: p.n })))),
     [series]
   );
+
+  const readings = Object.values(stats).reduce((n, s) => n + s.count, 0);
 
   /* CHART */
   useEffect(() => {
@@ -102,6 +102,7 @@ export default function HistoryChart() {
         animation: false,
         parsing: false,
         normalized: true,
+        font: { size: 12 * scale },
         interaction: { mode: "nearest", intersect: false, axis: "x" },
         scales: {
           x: { type: "time", time: { tooltipFormat: "DD MMM HH:mm:ss", displayFormats: { minute: "HH:mm", hour: "DD MMM HH:mm" } }, grid: { color: "#f1f5f9" }, ticks: { maxTicksLimit: 10, maxRotation: 0 } },
@@ -119,7 +120,7 @@ export default function HistoryChart() {
       },
     });
     return () => chartRef.current?.destroy();
-  }, [series, hidden, src, total]);
+  }, [series, hidden, src, total, scale]);
 
   const exportCSV = () => {
     const rows = src.devices.flatMap(d =>
@@ -144,7 +145,7 @@ export default function HistoryChart() {
   };
 
   return (
-    <div className="p-4 lg:p-6 max-w-7xl mx-auto">
+    <div className="p-4 lg:p-6">
       <PageHeader subtitle="Compare readings over any period. Scroll to zoom, drag to pan."
         actions={
           <Segmented
@@ -163,18 +164,10 @@ export default function HistoryChart() {
       </Card>
 
       {error && <div className="mb-4"><Notice tone="red">{error}</Notice></div>}
-      {truncated.length > 0 && (
-        <div className="mb-4">
-          <Notice>
-            Only the first {HISTORY_MAX_ROWS.toLocaleString()} readings per device were returned, so the chart ends early.
-            Choose a shorter range to see the rest.
-          </Notice>
-        </div>
-      )}
 
       <Card
         title={`${src.label} history`}
-        subtitle={`${fmtDateTime(range.start)} – ${fmtDateTime(range.end)} · ${total.toLocaleString()} readings`}
+        subtitle={`${fmtDateTime(range.start)} – ${fmtDateTime(range.end)} · ${readings.toLocaleString()} readings${readings > total ? `, averaged to ${total.toLocaleString()} points` : ""}`}
         actions={
           total > 0 && (
             <>

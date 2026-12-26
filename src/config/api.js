@@ -4,8 +4,14 @@ export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:3
 // The backend returns at most this many rows per history query (HISTORY_MAX_ROWS).
 export const HISTORY_MAX_ROWS = 5000;
 
-export async function getJson(path) {
-  const res = await fetch(`${API_URL}${path}`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+async function request(path, options) {
+  const res = await fetch(`${API_URL}${path}`, options);
+  if (!res.ok) {
+    const detail = await res.json().then(b => b.detail, () => null);
+    throw new Error(typeof detail === "string" ? detail : `HTTP ${res.status}`);
+  }
   return res.json();
 }
+
+export const getJson = path => request(path);
+export const postJson = path => request(path, { method: "POST" });

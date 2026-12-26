@@ -4,6 +4,18 @@
   --font-body: "Open Sans", sans-serif,"Nunito", sans-serif;
 }
 
+/*
+ * Every size in the app is in rem, so this one value scales the whole UI with the
+ * screen: 16px on a 1366 px wide laptop, 22px at 1920 px, 45px on a 4K wall screen.
+ * The vh part keeps the dashboard on one screen. Phones and tablets keep 16px.
+ */
+@media (max-width: 359px) {
+  html { font-size: 14px; }
+}
+@media (min-width: 1024px) {
+  html { font-size: max(14px, min(1.17vw, 2.2vh)); }
+}
+
 body {
   font-family: "Asap", "Nunito", sans-serif,"Open Sans", sans-serif;
   font-optical-sizing: auto;
@@ -12,3 +24,21 @@ body {
 
 /* Thin scrollbars inside panels */
 * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+
+
+/* Ripples on the tank water surface */
+.tank-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tank-ripple 5s ease-out infinite;
+}
+.tank-ripple-late { animation-delay: 2.5s; }
+
+@keyframes tank-ripple {
+  from { transform: scale(0.15); opacity: 0.7; }
+  to { transform: scale(1.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tank-ripple { animation: none; opacity: 0.25; }
+}

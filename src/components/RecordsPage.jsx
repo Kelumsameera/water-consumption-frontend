@@ -98,7 +98,7 @@ export default function RecordsPage({ config }) {
     sort.key !== k ? <LuArrowUpDown className="opacity-40" /> : sort.dir === "asc" ? <LuArrowUp /> : <LuArrowDown />;
 
   return (
-    <div className="p-4 lg:p-6 max-w-7xl mx-auto">
+    <div className="p-4 lg:p-6">
       <PageHeader subtitle={config.subtitle} />
 
       <Card className="mb-4">
@@ -130,7 +130,7 @@ export default function RecordsPage({ config }) {
               <div className="grid grid-cols-3 gap-2 text-center">
                 {[["Min", s.min], ["Average", s.avg], ["Max", s.max]].map(([l, v]) => (
                   <div key={l} className="rounded-lg bg-slate-50 py-2">
-                    <div className="text-[11px] text-slate-500">{l}</div>
+                    <div className="text-[0.6875rem] text-slate-500">{l}</div>
                     <div className="font-bold text-slate-900">
                       {fmtNum(v, config.digits)} <span className="text-xs font-medium text-slate-500">{config.unit}</span>
                     </div>

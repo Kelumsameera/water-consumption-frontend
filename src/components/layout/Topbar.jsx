@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { LuBell, LuMenu, LuTriangleAlert, LuCircleCheck } from "react-icons/lu";
+import { LuBell, LuMenu, LuTriangleAlert, LuCircleCheck, LuVolume2, LuVolumeX } from "react-icons/lu";
 import { useLive } from "../../live/liveContext";
+import { useAlertSound } from "../../live/useAlertSound";
 import { fmtClock } from "../../utils/time";
 
 function Clock() {
@@ -12,7 +13,7 @@ function Clock() {
   return (
     <div className="hidden md:block text-right leading-tight">
       <div className="text-sm font-semibold text-slate-800 tabular-nums">{fmtClock(now)}</div>
-      <div className="text-[11px] text-slate-500">
+      <div className="text-[0.6875rem] text-slate-500">
         {now.toLocaleDateString([], { weekday: "short", day: "2-digit", month: "short", year: "numeric" })}
       </div>
     </div>
@@ -38,7 +39,7 @@ function Alerts({ alerts }) {
       >
         <LuBell className="text-lg" />
         {alerts.length > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold grid place-items-center">
+          <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-red-500 text-white text-[0.625rem] font-bold grid place-items-center">
             {alerts.length}
           </span>
         )}
@@ -67,6 +68,21 @@ function Alerts({ alerts }) {
   );
 }
 
+const SOUND = {
+  on: { text: "Alert sound is on", cls: "text-slate-600 hover:bg-slate-100" },
+  off: { text: "Alert sound is off", cls: "text-slate-400 hover:bg-slate-100" },
+  blocked: { text: "Click once to allow alert sound", cls: "text-amber-700 bg-amber-100 hover:bg-amber-200" },
+};
+
+function SoundButton({ alerts }) {
+  const { status, toggle } = useAlertSound(alerts);
+  return (
+    <button onClick={toggle} title={SOUND[status].text} aria-label={SOUND[status].text} className={`w-9 h-9 grid place-items-center rounded-lg ${SOUND[status].cls}`}>
+      {status === "on" ? <LuVolume2 className="text-lg" /> : <LuVolumeX className="text-lg" />}
+    </button>
+  );
+}
+
 export default function Topbar({ title, subtitle, onMenu }) {
   const { connected, alerts } = useLive();
 
@@ -91,6 +107,7 @@ export default function Topbar({ title, subtitle, onMenu }) {
           {connected ? "Live" : "Offline"}
         </span>
         <Clock />
+        <SoundButton alerts={alerts} />
         <Alerts alerts={alerts} />
       </div>
     </header>

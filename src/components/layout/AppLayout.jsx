@@ -23,7 +23,7 @@ export default function AppLayout() {
     });
 
   return (
-    <div className="h-screen flex bg-slate-50 text-slate-800">
+    <div className="h-dvh flex bg-slate-50 text-slate-800">
       <Sidebar collapsed={collapsed} onToggle={toggle} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar title={nav?.label || "Monitoring"} subtitle={nav?.subtitle} onMenu={() => setMobileOpen(true)} />
